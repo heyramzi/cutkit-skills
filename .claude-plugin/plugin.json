@@ -1,0 +1,14 @@
+{
+  "name": "cutkit",
+  "description": "Write CutKit teleprompter scripts, edit recorded takes through their transcript, add motion graphics and cut shorts. Bundles 5 skills and the CutKit MCP server.",
+  "author": {
+    "name": "CutKit",
+    "email": "hello@getcutkit.com",
+    "url": "https://getcutkit.com"
+  },
+  "homepage": "https://getcutkit.com/docs/api",
+  "repository": "https://github.com/heyramzi/cutkit-skills",
+  "privacyPolicyUrl": "https://getcutkit.com/privacy",
+  "license": "MIT",
+  "keywords": ["video", "teleprompter", "editing", "shorts", "mcp"]
+}

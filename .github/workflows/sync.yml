@@ -1,0 +1,38 @@
+name: Copy skills from getcutkit.com
+
+# The site's copies are the source. getcutkit.com only changes on a deploy, so an hourly copy
+# lands each deploy here within the hour. A deploy can also send repository_dispatch sync-skills.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [sync-skills]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/sync.mjs
+      - name: Commit changes
+        run: |
+          if [ -z "$(git status --porcelain skills)" ]; then
+            echo "Skills match getcutkit.com."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A skills
+          git commit -m "Copy skills from getcutkit.com"
+          git push

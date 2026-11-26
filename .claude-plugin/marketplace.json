@@ -1,0 +1,19 @@
+{
+  "name": "cutkit",
+  "owner": {
+    "name": "CutKit",
+    "email": "hello@getcutkit.com"
+  },
+  "metadata": {
+    "description": "CutKit's agent skills and MCP server: write teleprompter scripts and edit recorded takes."
+  },
+  "plugins": [
+    {
+      "name": "cutkit",
+      "source": "./",
+      "description": "Write CutKit teleprompter scripts, edit recorded takes through their transcript, add motion graphics and cut shorts. Bundles 5 skills and the CutKit MCP server.",
+      "homepage": "https://getcutkit.com/docs/api",
+      "category": "productivity"
+    }
+  ]
+}
