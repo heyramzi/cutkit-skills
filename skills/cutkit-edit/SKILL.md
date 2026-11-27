@@ -9,7 +9,7 @@ CutKit records a take on the iPhone and keeps it as a hosted project: the words 
 
 You never touch the video file. You send one batch of ops, the server checks it whole, and it lands or it doesn't.
 
-This sits beside the [cutkit skill](https://getcutkit.com/skills/cutkit/SKILL.md), which covers connecting. For motion graphics, also load [cutkit-motion](https://getcutkit.com/skills/cutkit-motion/SKILL.md). Every op and field is in [references/ops.md](references/ops.md).
+This sits beside the [cutkit skill](https://getcutkit.com/skills/cutkit/SKILL.md), which covers connecting. For motion overlays, also load [cutkit-motion](https://getcutkit.com/skills/cutkit-motion/SKILL.md). Every op and field is in [references/ops.md](references/ops.md).
 
 ## Tools
 

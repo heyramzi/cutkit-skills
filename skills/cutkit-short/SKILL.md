@@ -7,7 +7,7 @@ description: Cut a long CutKit take into a 30 to 60 second short for TikTok, Ree
 
 A short is the best 30 to 60 seconds of a longer take. You don't export a new file. You strike everything outside the clip, so the take itself plays as the short, then add one title and one lower third. The person exports it from the phone.
 
-Load [cutkit-edit](https://getcutkit.com/skills/cutkit-edit/SKILL.md) for the edit loop and [cutkit-motion](https://getcutkit.com/skills/cutkit-motion/SKILL.md) for the graphics. The hook rules come from [cutkit-script-check](https://getcutkit.com/skills/cutkit-script-check/SKILL.md). This skill is the order you use them in.
+Load [cutkit-edit](https://getcutkit.com/skills/cutkit-edit/SKILL.md) for the edit loop and [cutkit-motion](https://getcutkit.com/skills/cutkit-motion/SKILL.md) for the lower third. The hook rules come from [cutkit-script-check](https://getcutkit.com/skills/cutkit-script-check/SKILL.md). This skill is the order you use them in.
 
 ## Length
 
@@ -34,15 +34,14 @@ TikTok and Shorts cap at 60 seconds and Reels at 90, so stay at 60 or under unle
 5. **Strike the rest.** Strike everything before the clip and after it, plus filler, retakes and dead air inside it (cutkit-edit's rules). Use phrase strikes for long stretches so the batch stays small. Count the kept words against the table.
 6. **End strong.** The last kept sentence should be short and specific, a line someone could quote. A summary or "thanks for watching" fails. Strike it and end on the line before.
 7. **Add one title and one lower third.**
-   - A `title-card` is full frame, so put it on the first 2 or 3 words after the hook, never on the hook itself. Or skip the full frame and use a text layer, `"presetID": "title"`, over the hook. Title text is 2 to 5 words: the subject, not a teaser.
-   - A `lower-third` on the words where the person says their name, or the first sentence after the hook if they never do. Their name and role come from the transcript or from them, never made up.
-   Use `add_motion` with the presets, named `agent:short-title` and `agent:short-lower-third`. Read cutkit-motion for params and brand.
-8. **Send one batch.** Every strike and both graphics in one `edit_project`, with `baseVersion` set to what you read.
+   - The title is a text layer, `"presetID": "title"`, over the hook, named `agent:short-title`. Title text is 2 to 5 words that name the subject. Don't tease.
+   - The lower third goes on the words where the person says their name, or the first sentence after the hook if they never do. Their name and role come from the transcript or from them, never made up. Make it as a motion overlay with cutkit-motion (make the file, upload it, `add_motion` by hash), named `agent:short-lower-third`. If you can't make video files where you run, use a text layer with `"presetID": "lowerThird"` instead.
+8. **Send one batch.** Every strike and both layers in one `edit_project`, with `baseVersion` set to what you read.
 9. **Read it back.** `get_project` and `get_transcript` again. Check:
    - the version went up by 1,
    - the first unbracketed words are your hook,
    - the kept word count is in range,
-   - both `agent:short-` layers are listed over the words you meant, and each motion layer's render is `rendered` or `render pending`.
+   - both `agent:short-` layers sit over the words you meant, and a motion layer reads `stored`.
    Fix anything off with one more batch before you report.
 10. **Captions.** Captions are a switch on the phone, not an op. `get_project` says `Captions: on` or `off`. If off, tell the person to turn captions on in the CutKit editor before they export.
 
@@ -53,12 +52,12 @@ Write it like this, with real numbers:
 > Cut "Cold brew at home" to a 47 second short (version 6 to 7). It opens on "Most cold brew tips don't matter." and ends on "It costs about a dollar a glass." I struck 412 words: the intro, the gear tour, and 9 fillers inside the clip.
 >
 > Layers:
-> - agent:short-title, title-card "Cold brew at home" on "The right grind", render pending.
-> - agent:short-lower-third, lower-third "Maya Lee, Brew Lab" on "I'm Maya", rendered.
+> - agent:short-title, title "Cold brew at home" on "Most cold brew tips don't matter."
+> - agent:short-lower-third, motion overlay "Maya Lee, Brew Lab" on "I'm Maya", stored.
 >
 > Captions are off. Turn them on in the editor before you export.
 
-Name each layer, its preset, its words and its render state. Say what's pending. The person can undo all of it with one `remove_layer` on `agent:short-` and `restore` on the struck words, so tell them that if they ask.
+Name each layer, what kind it is and its words. The person can undo all of it with one `remove_layer` on `agent:short-` and `restore` on the struck words, so tell them that if they ask.
 
 ## When it won't fit
 
