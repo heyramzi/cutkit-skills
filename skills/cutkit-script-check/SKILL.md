@@ -22,7 +22,7 @@ This sits beside the main [cutkit skill](https://getcutkit.com/skills/cutkit/SKI
 
 The answer's fix text for `no_slop` quotes up to 4 offenders. Fill every template blank before you check, because a leftover `[like this]` fails it.
 
-Checking is read only and saves nothing. It needs 15 to 2,000 words and allows 100 checks a day per library, so draft well before you spend one. Every answer says how many are left today (`quota`) and when the next slot opens. Checking the same text again within 24 hours returns the stored answer and is free (`cached: true`), so re-checking identical text never costs anything. It can answer `check_unavailable` (503): wait a moment and retry. It's a model, so a close call can flip between runs. Items carry a `confidence`, and under 0.6 the item is `unsure`: a yes-or-no item that's unsure counts 0 in the score, the 0-3 checks (`opening_speed`, `coherence`, `voice`, `specificity`, `topic_pull`, `audience_fit`) still count at their level, and the answer lists unsure items apart from the fixes, so don't rewrite a good script over it.
+Checking is read only and saves nothing. It needs 15 to 15,000 words (about 107 minutes read aloud) and allows 100 checks a day per library, so draft well before you spend one. Every answer says how many are left today (`quota`) and when the next slot opens. Checking the same text again within 24 hours returns the stored answer and is free (`cached: true`), so re-checking identical text never costs anything. It can answer `check_unavailable` (503): wait a moment and retry. It's a model, so a close call can flip between runs. Items carry a `confidence`, and under 0.6 the item is `unsure`: a yes-or-no item that's unsure counts 0 in the score, the 0-3 checks (`opening_speed`, `coherence`, `voice`, `specificity`, `topic_pull`, `audience_fit`) still count at their level, and the answer lists unsure items apart from the fixes, so don't rewrite a good script over it.
 
 ## From a topic to a clean check
 
@@ -142,7 +142,7 @@ The check reads the script aloud at 140 words a minute, rounds up, and compares 
 | `reels` | 90 seconds | 210 |
 | `shorts` | 60 seconds | 140 |
 
-These are starting values, not measured data. Over the limit, the note says to cut a beat unless every one is new. When the person names a platform, write to its number. When they don't, aim for 140 words or fewer so it fits all three.
+These are starting values, not measured data. Over the limit, the note says to cut a beat unless every one is new. That holds for a short. The answer's `format` says what the script is: `short` fits a limit, `long_short` is a short that runs past them and gets the cut note, and `long` is long form. Past 8 minutes it's always `long`. Between 90 seconds and 8 minutes the model reads how it's built: an intro that frames the video, sections or chapters, several beats. Long form gets an empty `platforms` list, a `lengthNote` like "About 12 minutes. That's long form, made for YouTube.", and no `ask` check, since one comment ask is a short's rule. When the person names a platform, write to its number. When they don't, aim for 140 words or fewer so it fits all three.
 
 ## Before you save
 

@@ -131,7 +131,7 @@ Answers `201 { "script": {...} }`. Errors: `400`, `401`, `404 unknown_template`,
 
 ### `POST /api/v1/check`
 
-Body `{ "body": "..." }` (15 to 2,000 words) or `{ "id": "..." }` for a saved script. It's read only and saves nothing, with a cap of 100 a day per library. It checks craft and never predicts views.
+Body `{ "body": "..." }` (15 to 15,000 words) or `{ "id": "..." }` for a saved script. It's read only and saves nothing, with a cap of 100 a day per library. It checks craft and never predicts views.
 
 ```json
 { "passed": 7, "total": 9, "score": 76, "grade": "A", "estimatedSeconds": 41, "openingFamily": "promise",
@@ -144,10 +144,11 @@ Body `{ "body": "..." }` (15 to 2,000 words) or `{ "id": "..." }` for a saved sc
 - `grade` is the score as a school letter for people: A+ from 80, a step every 4 points, F under 36. It reads the score and nothing else.
 - `items` has 9 entries. A failing one carries a `fix` and `templateIds`, the ids of templates that fit, which you can look up with `GET /api/v1/templates/{id}`.
 - `confidence` under 0.6 is a close call. Don't rewrite a good line over it.
+- `format` is `short`, `long_short` (a short past the platform limits) or `long`. Long form gets `platforms: []`, a `lengthNote`, and no `ask` item.
 
-The check needs CutKit Pro or a trial. A key no account owns gets `401 account_required` (sign in on the phone first), and a free account gets `403 coach_needs_pro`. The same goes for `POST /api/v1/rewrite`.
+The check needs CutKit Pro or a trial. A key no account owns gets `401 account_required` (sign in on the phone first), and a free account gets `403 coach_needs_pro`. The same goes for `POST /api/v1/rewrite`. The rewrite takes what the check takes, up to 15,000 words. Past 2,000 it rewrites the script in parts of about 1,000 words, joins them in order and checks the whole.
 
-Errors: `400 too_short`, `401 account_required`, `403 coach_needs_pro`, `413 too_long`, `429 check_limit`, `503 check_unavailable` (wait a moment and retry).
+Errors: `400 too_short`, `401 account_required`, `403 coach_needs_pro`, `413 too_long` (past 15,000 words), `429 check_limit`, `503 check_unavailable` (wait a moment and retry).
 
 **Iterate.** Check, read the failing items, apply each `fix` (use a template from `templateIds` when one is listed), save with PATCH, then check again. You're done when nothing you care about still fails, or when what still fails would need you to invent facts. The [script check skill](https://getcutkit.com/skills/cutkit-script-check/SKILL.md) has what each item wants.
 
