@@ -7,7 +7,7 @@ Every edit is one batch: `{"baseVersion": <version you read>, "ops": [...]}`. MC
 - Up to 200 ops in a batch. The batch is all or nothing: one refused op and nothing lands, and the answer names the op and why.
 - `baseVersion` may be older than the project's version, never newer. Words are found by text, so an older base still lands.
 - Words are `["text", occurrence]`. `["um", 2]` is the second "um". A phrase works too: `["so the thing is", 1]`. Matching ignores case and punctuation, and struck words still count.
-- Not supported yet, refused with `unsupported_op`: `reorder_takes`, `set_framing`.
+- Not supported yet, refused with `unsupported_op`: `reorder_takes`.
 
 ## Ops
 
@@ -19,7 +19,15 @@ Every edit is one batch: `{"baseVersion": <version you read>, "ops": [...]}`. MC
 | `update_layer` | `id`, optional `words`, any field its kind takes | Changes a layer. Its kind can't change. |
 | `remove_layer` | `id`, or `namePrefix` | Removes one layer, or every layer whose name starts with the prefix. Unnamed layers never match. |
 | `add_motion` | `hash`, `words`, optional `label`, `seconds`, `id`, layer fields | Lays a motion overlay you uploaded over the words, full frame. Answers the new layer's id. |
-| `set_music` | `file` (or `null` to take it off), `volume`, `credit` | Puts a music file under the take, or changes its volume. |
+| `set_music` | `file` (or `null` to take it off), `volume`, `credit`, optional `words`, `fadesIn`, `fadesOut`, `fileStart` | Puts a music file under the whole take, or under just `words`. Without a `file`, `words` add a piece to a bed placed by words, and `volume` alone sets every piece. |
+| `set_word` | `words` (one word), `text` | Fixes that word's spelling. Its timing stays. `text: null` puts back the word as heard. |
+| `set_captions` | any of `show`, `style`, `highlight` | Turns captions on or off, picks their style, or the spoken word's colour. |
+| `set_ratio` | `ratio` | The shape the take exports in. |
+| `set_adjust` | any colour fix, `off`, or `reset: true` alone | Sets colour fixes. Fixes left out keep their value. |
+| `set_noise` | `on` | Reduces background noise on the export, or stops. |
+| `set_speed` | `words`, `speed` and/or `volume` | Plays those words faster or slower, or their sound quieter. Splits the clip at their edges. |
+| `set_cutout` | `background` (or `null` to turn it off), its `amount`, `rgb` or `file`, optional `words` | Cuts the speaker out with a background behind them, over the words or the whole take. |
+| `set_framing` | any of `scale`, `x`, `y`, or `reset: true` alone | Reframes the whole take: zooms in and moves the window. |
 
 ## Layer fields
 
@@ -104,6 +112,86 @@ CutKit takes stacked alpha: H.264 at twice the frame's height, with premultiplie
 
 The layer the op adds is a full-frame `media` layer, `mediaType` `video`, whose `source` reads `motion:<hash>` and whose `motion` is `{hash, label?}`. CutKit serves the file at `https://getcutkit.com/api/v1/motion/<hash>.mp4` and keeps it 7 days after its last upload or `add_motion`.
 
+## Take settings
+
+These ops set the take as a whole. Each changes only the fields you send.
+
+### `set_music`
+
+| Field | Takes |
+| --- | --- |
+| `file` | a file name, or null to take the music off |
+| `volume` | a number from 0 to 1 |
+| `credit` | text |
+| `words` | ["text", occurrence] |
+| `fadesIn` | true or false |
+| `fadesOut` | true or false |
+| `fileStart` | seconds into the file, 0 or more |
+
+`file` with no `words` puts one piece under the whole cut. `file` with `words` starts a new bed with one piece under those words. `words` without `file` adds a piece to the bed, which works only when every piece in it was placed by words and none plays over these words already. To go from a whole-cut bed to pieces, send `file` with the first piece's `words`, then one op per further piece.
+
+### `set_captions`
+
+| Field | Takes |
+| --- | --- |
+| `show` | true or false |
+| `style` | pop, box, karaoke, glow, clean, word |
+| `highlight` | the spoken word's colour as 0xRRGGBB, or null for every word white |
+
+`box` is the style the phone calls Highlight. The style picks the font and how many words show at once, so there's no `font` or `pace`.
+
+### `set_ratio`
+
+`ratio` takes `original`, `9:16`, `3:4`, `4:5`, `1:1`, `16:9`. `original` keeps the take's own shape. Any other crops around the face, or inside the framing when it's set.
+
+### `set_adjust`
+
+| Field | Takes |
+| --- | --- |
+| `brightness` | a number from -1 to 1, 0 untouched |
+| `saturation` | a number from -1 to 1, 0 untouched |
+| `tint` | a number from -1 to 1, 0 untouched |
+| `temperature` | a number from -1 to 1, 0 untouched |
+| `shadows` | a number from -1 to 1, 0 untouched |
+| `highlights` | a number from -1 to 1, 0 untouched |
+| `off` | controls switched off: brightness, saturation, tint, temperature, shadows, highlights |
+| `reset` | true, alone, to clear every fix |
+
+A value within 0.03 of 0 lands on 0, as the phone's sliders do. Moving a control switches it back on. `off` replaces the list and drops controls still at 0. When every fix is 0 and none is off, the draft keeps no adjust at all.
+
+### `set_speed`
+
+| Field | Takes |
+| --- | --- |
+| `words` | ["text", occurrence] |
+| `speed` | 0.5, 0.75, 1, 1.25, 1.5, 2 |
+| `volume` | the take's own sound, 0 to 1 |
+
+A field you leave out keeps the value already under the words' middle, or 1. Speed 1 and volume 1 plays as recorded.
+
+### `set_cutout`
+
+| Field | Takes |
+| --- | --- |
+| `background` | blur, color, photo or video, or null to turn the cutout off |
+| `amount` | blur from 0 to 1 |
+| `rgb` | the colour as 0xRRGGBB |
+| `file` | the picture or clip's file name in the layer folder |
+| `words` | ["text", occurrence], or null for the whole take |
+
+`blur` takes `amount`, `color` takes `rgb`, `photo` and `video` take `file`. `words` left out keeps the span already there. `words` alone moves an existing cutout and is refused with `no_cutout` when there's none.
+
+### `set_framing`
+
+| Field | Takes |
+| --- | --- |
+| `scale` | a number from 1 (as recorded) to 4 |
+| `x` | the window's centre across, 0 to 1 |
+| `y` | the window's centre down, 0 to 1 |
+| `reset` | true, alone, to frame the take as recorded |
+
+The visible window is 1/scale of the frame on each side, so `x` and `y` are pulled in until it fits: at scale 2 they stay from 0.25 to 0.75. Fields left out keep their value. Framing applies before the export ratio's crop and replaces the face focus.
+
 ## Refusals
 
 | Code | Means |
@@ -111,11 +199,13 @@ The layer the op adds is a full-frame `media` layer, `mediaType` `video`, whose 
 | `bad_batch` | The batch isn't `{baseVersion, ops}`, has no ops, or too many. |
 | `bad_base_version` | `baseVersion` is past the project's version. Read the project again. |
 | `bad_op` | The op is unknown, or a field it needs is missing or wrong. |
-| `bad_words` | `words` isn't `["text", occurrence]`. |
+| `bad_words` | `words` isn't `["text", occurrence]`, or `set_word` got more than one word. |
 | `words_not_found` | The words aren't in the transcript, or not that many times. The reason says how often they are. |
 | `bad_layer` | A layer field is unknown or out of range. The reason names it and what it takes. |
 | `layer_exists` | The `id` you sent is taken. |
 | `layer_not_found` | No layer has that id. Read `get_project` for current ids. |
 | `no_music` | `set_music` without a `file` when the take has no music. |
+| `music_overlap` | `set_music` added a piece by words where one already plays, or to a bed placed on the cut's clock. Send `file` with `words` to start a bed by words. |
+| `no_cutout` | `set_cutout` with only `words` when the take has no cutout. |
 | `unsupported_op` | The op isn't supported yet. |
 | `invalid_motion` | This library never uploaded `add_motion`'s `hash`, or `seconds` is out of range. The message says which. |

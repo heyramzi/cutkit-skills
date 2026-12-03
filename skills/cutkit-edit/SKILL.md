@@ -1,6 +1,6 @@
 ---
 name: cutkit-edit
-description: Edit a recorded CutKit take through its transcript. Use when someone asks you to cut, tighten, trim or clean up a video they recorded in CutKit, strike filler words or retakes, bring words back, add text, a lower third, a zoom, an image or music to a take, or undo what an agent changed. Covers reading the transcript, planning, one edit_project batch, reading the project back and reporting each change.
+description: Edit a recorded CutKit take through its transcript. Use when someone asks you to cut, tighten, trim or clean up a video they recorded in CutKit, strike filler words or retakes, bring words back, add text, a lower third, a zoom, an image or music to a take, fix a word's spelling, change captions, the export ratio, colour, speed, the background or the framing, or undo what an agent changed. Covers reading the transcript, planning, one edit_project batch, reading the project back and reporting each change.
 ---
 
 # CutKit edit
@@ -8,6 +8,8 @@ description: Edit a recorded CutKit take through its transcript. Use when someon
 CutKit records a take on the iPhone and keeps it as a hosted project: the words of the take, the struck spans and the layers on top. You change it the way you'd edit a text file. Strike words and they're cut from the video. Add a layer over some words and it shows while they're said. The phone shows your edit the next time CutKit opens.
 
 You never touch the video file. You send one batch of ops, the server checks it whole, and it lands or it doesn't.
+
+The batch reaches everything the phone's editor changes but re-recorded lines and switched-off tracks, so you can finish a take with no phone: `set_word`, `set_captions`, `set_ratio`, `set_adjust`, `set_noise`, `set_speed`, `set_cutout` and `set_framing` sit beside the word and layer ops.
 
 This sits beside the [cutkit skill](https://getcutkit.com/skills/cutkit/SKILL.md), which covers connecting. For motion overlays, also load [cutkit-motion](https://getcutkit.com/skills/cutkit-motion/SKILL.md). Every op and field is in [references/ops.md](references/ops.md).
 
@@ -18,7 +20,19 @@ This sits beside the [cutkit skill](https://getcutkit.com/skills/cutkit/SKILL.md
 | `list_projects` | `GET /api/v1/projects` | `cutkit-scripts projects` |
 | `get_project` | `GET /api/v1/projects/{id}` | none, use MCP or REST |
 | `get_transcript` | `GET /api/v1/projects/{id}/transcript` | `cutkit-scripts transcript <id or title>` |
-| `edit_project` | `POST /api/v1/projects/{id}/edits` | `cutkit-scripts edit <id or title> --file batch.json` |
+| `edit_project` | `POST /api/v1/projects/{id}/edits` | `cutkit-scripts edit <id or title> --file batch.json`, or `--strike 4-9 --restore 12` by word number |
+| none | `DELETE /api/v1/projects/{id}` | `cutkit-scripts rm-project <id or title>` |
+| none | none | `cutkit-scripts upload <movie>` and `cutkit-scripts export <id or title> --out final.mp4`, on a Mac |
+
+## From a movie to the finished video, on a Mac
+
+On an Apple-silicon Mac with the CutKit iPhone app installed and signed in, the CLI does the whole trip with no phone:
+
+1. `cutkit-scripts upload take.mov` hands the movie to the app, which transcribes it and puts it on the web titled `take`. It waits until the preview is up and prints the project id.
+2. Edit it with the loop below.
+3. `cutkit-scripts export <id> --out final.mp4` has the app render the take from its original with every edit and layer, then copies the file out. A take recorded on an iPhone exports only once its original is in iCloud (Keep originals in iCloud); otherwise it fails with `not_on_this_device`.
+
+`rm-project` takes a project off the web. The phone keeps the take and can put it back. Only do it when asked.
 
 ## First, check the plan
 
@@ -29,7 +43,7 @@ If the tools aren't there at all, CutKit isn't connected, or the account is free
 ## The loop
 
 1. **Pick the take.** `list_projects` lists takes newest change first, with ids and versions. "My last take" is the first line. When two titles could fit, ask which.
-2. **Read the project.** `get_project` gives the version, each layer's id, kind, name and words, the music and whether captions are on. Note the version. You'll send it as `baseVersion`.
+2. **Read the project.** `get_project` gives the version, each layer's id, kind, name and words, and the take's settings: music, captions, ratio, colour, noise, clip speeds, cutout and framing. Note the version. You'll send it as `baseVersion`.
 3. **Read the whole transcript.** `get_transcript` numbers every word, `12:so`. Struck words sit in brackets, `[3:um#2]`. A word said more than once carries its count, `so#3`, and you address it as `["so", 3]`. Struck words still count, so never skip them when you count.
 4. **Plan in the chat.** List what you'll strike and what you'll add, by word number, before you send anything. Keep it short. This is the moment the person can stop you.
 5. **Send one batch.** Put every change in one `edit_project` call with `baseVersion` set to what you read. One batch costs 1 of 100 edits a day, however many ops it holds (up to 200).
@@ -98,6 +112,7 @@ Nothing lands, the version stays, and the answer says which op failed and why, l
 | `403 agent_access_off` | Stop. Ask them to turn on Agent access in the CutKit app, Settings, then try again. |
 | `404 project_not_found` | Call `list_projects` and use a current id. |
 | `409 busy` | The project kept changing. Read it again and resend. |
+| `409 phone_update_needed` | The phone's CutKit is too old to land an op in the batch. Stop. Ask them to update CutKit on the iPhone and open the project there once, then resend. strike, restore, layers, `add_motion` and `set_music` with only file, volume and credit still land. |
 | `429` | Today's 100 edits are used. The message says when the next one opens. Stop and tell them. |
 
 ## Privacy
